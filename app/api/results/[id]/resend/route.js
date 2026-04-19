@@ -21,7 +21,7 @@ export async function POST(req, { params }) {
     return NextResponse.json({ error: "Invalid request." }, { status: 403 });
   }
   const { id } = params;
-  const record = findResultById(id);
+  const record = await findResultById(id);
   if (!record) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   try {

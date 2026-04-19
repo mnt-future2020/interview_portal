@@ -12,7 +12,11 @@ export async function GET() {
   if (!isAuthed()) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const results = readResults();
-  results.sort((a, b) => (a.submittedAt < b.submittedAt ? 1 : -1));
-  return NextResponse.json({ results });
+  try {
+    const results = await readResults();
+    return NextResponse.json({ results });
+  } catch (err) {
+    console.error("results GET error", err);
+    return NextResponse.json({ error: "Could not load results." }, { status: 500 });
+  }
 }

@@ -39,7 +39,7 @@ export async function POST(req) {
       }
     }
 
-    if (hasSubmissionForEmail(session.email)) {
+    if (await hasSubmissionForEmail(session.email)) {
       const res = NextResponse.json(
         { error: "A submission already exists for this email." },
         { status: 409 }

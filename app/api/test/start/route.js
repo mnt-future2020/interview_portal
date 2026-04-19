@@ -19,7 +19,7 @@ export async function POST(req) {
     if (!phone || !PHONE_RE.test(phone))
       return NextResponse.json({ error: "A valid phone number is required." }, { status: 400 });
 
-    if (hasSubmissionForEmail(email)) {
+    if (await hasSubmissionForEmail(email)) {
       return NextResponse.json(
         { error: "A submission already exists for this email. Please contact the hiring team." },
         { status: 409 }
