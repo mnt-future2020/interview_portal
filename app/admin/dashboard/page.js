@@ -78,11 +78,15 @@ export default function AdminDashboardPage() {
     setLoading(true);
     setErr("");
     try {
-      const res = await fetch("/api/results", { cache: "no-store" });
+      const res = await fetch("/api/results", {
+        cache: "no-store",
+        headers: { "X-Requested-With": "fetch" },
+      });
       if (res.status === 401) { router.replace("/admin/login"); return; }
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to load results");
-      setResults(data.results || []);
+      const text = await res.text();
+      const data = text ? JSON.parse(text) : {};
+      if (!res.ok) throw new Error(data.error || `Failed to load results (${res.status})`);
+      setResults(Array.isArray(data.results) ? data.results : []);
     } catch (e) {
       setErr(e.message);
     } finally {
@@ -193,6 +197,12 @@ export default function AdminDashboardPage() {
     XLSX.writeFile(wb, `mnt-results-${localDateStr()}.xlsx`);
   };
 
+  const safeJson = async (res) => {
+    const text = await res.text();
+    if (!text) return {};
+    try { return JSON.parse(text); } catch { return {}; }
+  };
+
   const onDelete = async (id) => {
     if (!confirm("Delete this submission permanently? This cannot be undone.")) return;
     setBusyId(id);
@@ -201,8 +211,8 @@ export default function AdminDashboardPage() {
         method: "DELETE",
         headers: { "X-Requested-With": "fetch" },
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Delete failed");
+      const data = await safeJson(res);
+      if (!res.ok) throw new Error(data.error || `Delete failed (${res.status})`);
       setResults((prev) => prev.filter((r) => r.id !== id));
       if (openId === id) setOpenId(null);
       setNotice("Submission deleted.");
@@ -221,8 +231,8 @@ export default function AdminDashboardPage() {
         method: "POST",
         headers: { "X-Requested-With": "fetch" },
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Resend failed");
+      const data = await safeJson(res);
+      if (!res.ok) throw new Error(data.error || `Resend failed (${res.status})`);
       setResults((prev) => prev.map((r) => (r.id === id ? { ...r, emailSent: true, emailError: null } : r)));
       setNotice(`Score email resent to ${email}.`);
     } catch (e) {
